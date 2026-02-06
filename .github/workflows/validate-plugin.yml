@@ -40,3 +40,47 @@ jobs:
       - name: 验证必填字段
         run: |
           python scripts/validate_entry.py ${{ steps.changed-files.outputs.files }}
+
+      - name: Clone 并检查插件仓库
+        run: |
+          for file in ${{ steps.changed-files.outputs.files }}; do
+            echo "=== 检查插件: $file ==="
+
+            # 读取仓库地址
+            repo_url=$(python -c "import json; print(json.load(open('$file'))['repository'])")
+            plugin_name=$(python -c "import json; print(json.load(open('$file'))['name'])")
+
+            echo "📦 插件名: $plugin_name"
+            echo "🔗 仓库: $repo_url"
+
+            # Clone 仓库
+            temp_dir="/tmp/plugin-check-$plugin_name"
+            rm -rf "$temp_dir"
+            git clone "$repo_url" "$temp_dir" || exit 1
+
+            echo "✅ Clone 成功"
+            echo ""
+          done
+
+      - name: 运行静态检查
+        run: |
+          # 下载检查工具
+          wget -q https://raw.githubusercontent.com/rand0mdevel0per/NeoPlugin/master/scripts/check_neoplugin.py -O /tmp/check_neoplugin.py
+
+          for file in ${{ steps.changed-files.outputs.files }}; do
+            plugin_name=$(python -c "import json; print(json.load(open('$file'))['name'])")
+            temp_dir="/tmp/plugin-check-$plugin_name"
+
+            echo "=== 静态检查: $plugin_name ==="
+
+            # 运行 ruff check
+            echo "🔍 Ruff 检查..."
+            ruff check "$temp_dir" || echo "⚠️ Ruff 发现问题"
+
+            # 运行插件检查
+            echo "🔍 插件结构检查..."
+            python /tmp/check_neoplugin.py "$temp_dir" || exit 1
+
+            echo "✅ 检查通过"
+            echo ""
+          done
