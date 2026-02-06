@@ -46,7 +46,6 @@ python scripts/nmfpm.py -S <插件名>
   "description": "插件描述",
   "author": "作者名",
   "repository": "https://github.com/user/plugin-repo",
-  "download_url": "https://github.com/user/plugin-repo/archive/v1.0.0.tar.gz",
   "checksum": "sha256:...",
   "dependencies": {
     "some-lib": "^1.0.0"
