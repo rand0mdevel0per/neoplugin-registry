@@ -1,0 +1,42 @@
+name: 插件审核
+
+on:
+  pull_request:
+    paths:
+      - 'entries/*.json'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    name: 验证插件提交
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 安装依赖
+        run: |
+          pip install toml requests ruff
+
+      - name: 获取修改的文件
+        id: changed-files
+        run: |
+          echo "files=$(git diff --name-only origin/${{ github.base_ref }} HEAD | grep 'entries/.*\.json$' | tr '\n' ' ')" >> $GITHUB_OUTPUT
+
+      - name: 验证 JSON 格式
+        run: |
+          for file in ${{ steps.changed-files.outputs.files }}; do
+            echo "检查 $file"
+            python -m json.tool "$file" > /dev/null || exit 1
+          done
+
+      - name: 验证必填字段
+        run: |
+          python scripts/validate_entry.py ${{ steps.changed-files.outputs.files }}
